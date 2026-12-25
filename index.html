@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>نظام متابعة الأقسام الذكي</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --primary: #0f172a;
+      --primary-light: #1e293b;
+      --accent: #3b82f6;
+      --accent-soft: #eff6ff;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; font-family: 'Tajawal', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 85px; }
+    .hidden { display: none !important; }
+
+    .login-wrap {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at top right, #1e3a8a, #0f172a 70%); padding: 20px;
+    }
+    .login-card {
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px);
+      width: 100%; max-width: 400px; border-radius: 24px; padding: 36px 28px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4); text-align: center;
+    }
+    .login-logo {
+      width: 60px; height: 60px; margin: 0 auto 14px; border-radius: 18px;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 28px;
+      box-shadow: 0 10px 20px rgba(59, 130, 246, 0.3);
+    }
+    .login-card h2 { margin: 0 0 6px; color: var(--primary); font-weight: 800; font-size: 22px; }
+    .login-card p { margin: 0 0 24px; color: var(--muted); font-size: 14px; }
+
+    header {
+      background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border); padding: 12px 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 50;
+    }
+    header .brand { font-weight: 800; font-size: 17px; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+    header .user-badge {
+      font-size: 12px; font-weight: 700; color: var(--accent);
+      background: var(--accent-soft); padding: 5px 12px; border-radius: 20px;
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 18px 16px; }
+
+    .form-group { margin-bottom: 14px; text-align: right; }
+    label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: var(--primary-light); }
+    input, select, textarea {
+      width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 12px;
+      font-size: 14px; background: #fff; transition: 0.2s; color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12); }
+    .btn {
+      padding: 11px 18px; border: none; border-radius: 12px; font-weight: 700;
+      font-size: 14px; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; justify-content: center;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; width: 100%; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--border); }
+    .btn-danger { background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; }
+    .btn-sm { padding: 7px 12px; font-size: 12px; width: auto; border-radius: 10px; }
+
+    .grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .kpi-card {
+      background: var(--card); border-radius: 18px; padding: 18px;
+      box-shadow: var(--shadow); border: 1px solid rgba(226, 232, 240, 0.7);
+      position: relative; overflow: hidden;
+    }
+    .kpi-card .title { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .kpi-card .val { font-size: 26px; font-weight: 800; color: var(--primary); margin: 6px 0 4px; }
+    .kpi-card .sub { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .progress-bg { height: 6px; background: #f1f5f9; border-radius: 10px; margin-top: 10px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 10px; background: linear-gradient(90deg, #3b82f6, #10b981); transition: width 0.5s ease; }
+
+    .card {
+      background: var(--card); border-radius: 20px; padding: 20px;
+      box-shadow: var(--shadow); border: 1px solid rgba(226, 232, 240, 0.7); margin-bottom: 18px;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+    .card-header h3 { margin: 0; font-size: 16px; font-weight: 800; color: var(--primary); }
+
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 18px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { background: #f8fafc; color: var(--muted); font-weight: 700; padding: 12px 10px; text-align: right; border-bottom: 1.5px solid var(--border); white-space: nowrap; }
+    td { padding: 12px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tr:hover td { background: #f8fafc; }
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .badge-ok { background: #ecfdf5; color: #059669; }
+    .badge-off { background: #fef2f2; color: #dc2626; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(12px);
+      display: flex; justify-content: space-around; padding: 8px 6px 10px;
+      border-top: 1px solid var(--border); box-shadow: 0 -4px 20px rgba(0,0,0,0.05); z-index: 50;
+    }
+    .nav-item {
+      background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 700;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 6px 14px; border-radius: 14px; transition: 0.2s;
+    }
+    .nav-item.active { color: var(--accent); background: var(--accent-soft); }
+    .nav-icon { font-size: 19px; }
+
+    .filter-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .pill {
+      padding: 7px 16px; border-radius: 20px; border: 1px solid var(--border);
+      background: #fff; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--muted); transition: 0.2s;
+    }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .modal {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(4px);
+      z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-body {
+      background: #fff; width: 100%; max-width: 460px; border-radius: 22px;
+      padding: 24px; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+    }
+    .switch-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px; font-weight: 700;
+    }
+    .switch-row input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+    .toast {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+      background: var(--primary); color: #fff; padding: 10px 22px; border-radius: 12px;
+      z-index: 200; font-size: 13px; font-weight: 700; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .loader-overlay {
+      position: fixed; inset: 0; background: rgba(255,255,255,0.65); backdrop-filter: blur(2px);
+      z-index: 300; display: flex; align-items: center; justify-content: center;
+    }
+    .spinner {
+      width: 38px; height: 38px; border: 4px solid #e2e8f0; border-top-color: var(--accent);
+      border-radius: 50%; animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<div id="toast" class="toast hidden"></div>
+<div id="loader" class="loader-overlay hidden"><div class="spinner"></div></div>
+
+<div id="loginScreen" class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo">📊</div>
+    <h2>نظام متابعة الأقسام</h2>
+    <p>سجّل الدخول للوصول إلى لوحة عملك</p>
+    <div class="form-group">
+      <label>اسم المستخدم أو البريد الإلكتروني</label>
+      <input type="text" id="loginUser" placeholder="مثال: sadmin" onkeyup="if(event.key==='Enter') handleLogin()">
+    </div>
+    <div class="form-group">
+      <label>كلمة المرور</label>
+      <input type="password" id="loginPass" placeholder="••••••" onkeyup="if(event.key==='Enter') handleLogin()">
+    </div>
+    <button class="btn btn-primary" onclick="handleLogin()">تسجيل الدخول</button>
+    <p id="loginErr" style="color:var(--danger); margin-top:12px; font-weight:700; font-size:13px;"></p>
+  </div>
+</div>
+
+<div id="appScreen" class="hidden">
+  <header>
+    <div class="brand"><span>📊</span> متابعة الأقسام</div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span id="userBadge" class="user-badge"></span>
+      <button class="btn btn-sm btn-outline" onclick="refreshData()" title="تحديث">↻</button>
+      <button class="btn btn-sm btn-danger" onclick="logout()">خروج</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="view-dashboard" class="view hidden">
+      <div class="filter-pills">
+        <button class="pill active" onclick="setDashFilter('today', this)">اليوم</button>
+        <button class="pill" onclick="setDashFilter('7days', this)">آخر 7 أيام</button>
+        <button class="pill" onclick="setDashFilter('month', this)">الشهر الحالي</button>
+        <button class="pill" onclick="setDashFilter('all', this)">الكل</button>
+      </div>
+
+      <div id="kpiContainer" class="grid-kpi"></div>
+
+      <div class="charts-grid">
+        <div class="card">
+          <div class="card-header"><h3>مقارنة إجمالي الأقسام</h3></div>
+          <canvas id="deptChart" height="220"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>منحنى الأداء اليومي</h3></div>
+          <canvas id="trendChart" height="220"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3>ملخص الملاحظات المجمعة</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>التاريخ</th><th>القسم</th><th>العدد</th><th>المسؤول</th><th>الملاحظات</th></tr></thead>
+            <tbody id="dashNotesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="view-entry" class="view hidden">
+      <div class="card">
+        <div class="card-header">
+          <h3 id="entryTitle">إدخال اليوم الحالي</h3>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-sm btn-outline" id="toggleHistoryBtn" onclick="toggleHistory()">عرض الأيام السابقة</button>
+            <button class="btn btn-sm btn-accent" id="addEntryBtn" onclick="openEntryModal()">+ إدخال جديد</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>التاريخ</th><th>القسم</th><th>العدد الفعلي</th><th>الموظف المسؤول</th><th>الملاحظات</th><th>آخر تحديث</th><th>إجراء</th></tr>
+            </thead>
+            <tbody id="entryTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="view-depts" class="view hidden">
+      <div class="card">
+        <div class="card-header">
+          <h3>إدارة الأقسام والأهداف</h3>
+          <button class="btn btn-sm btn-accent" onclick="openDeptModal()">+ قسم جديد</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>القسم</th><th>الهدف اليومي</th><th>الحالة</th><th>ملاحظات</th><th>إجراء</th></tr></thead>
+            <tbody id="deptsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="view-users" class="view hidden">
+      <div class="card">
+        <div class="card-header">
+          <h3>المستخدمين والصلاحيات المرنة</h3>
+          <button class="btn btn-sm btn-accent" onclick="openUserModal()">+ مستخدم جديد</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>الاسم</th><th>المستخدم</th><th>القسم</th><th>الصلاحيات</th><th>الحالة</th><th>إجراء</th></tr></thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="view-audit" class="view hidden">
+      <div class="card">
+        <div class="card-header"><h3>سجل التعديلات التاريخي</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>التاريخ</th><th>القسم</th><th>السابق</th><th>الجديد</th><th>المعدّل</th><th>وقت التعديل</th></tr></thead>
+            <tbody id="auditTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav" id="bottomNav"></nav>
+</div>
+
+<div id="entryModal" class="modal hidden">
+  <div class="modal-body">
+    <h3 style="margin-top:0">تسجيل / تعديل بيانات القسم</h3>
+    <input type="hidden" id="mEntryId">
+    <div class="form-group"><label>التاريخ</label><input type="date" id="mEntryDate"></div>
+    <div class="form-group"><label>القسم</label><select id="mEntryDept"></select></div>
+    <div class="form-group"><label>العدد الفعلي اليومي</label><input type="number" min="0" id="mEntryCount"></div>
+    <div class="form-group"><label>اسم الموظف المسؤول</label><input type="text" id="mEntryEmp"></div>
+    <div class="form-group"><label>الملاحظات</label><textarea id="mEntryNotes" rows="2"></textarea></div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-primary" onclick="submitEntry()">حفظ البيانات</button>
+      <button class="btn btn-outline" onclick="closeModal('entryModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div id="deptModal" class="modal hidden">
+  <div class="modal-body">
+    <h3 style="margin-top:0">بيانات القسم</h3>
+    <input type="hidden" id="mDeptId">
+    <div class="form-group"><label>اسم القسم</label><input type="text" id="mDeptName"></div>
+    <div class="form-group"><label>الهدف اليومي</label><input type="number" min="0" id="mDeptTarget" value="0"></div>
+    <div class="form-group"><label>الحالة</label><select id="mDeptStatus"><option>نشط</option><option>متوقف</option></select></div>
+    <div class="form-group"><label>ملاحظات</label><input type="text" id="mDeptNotes"></div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-primary" onclick="submitDept()">حفظ</button>
+      <button class="btn btn-outline" onclick="closeModal('deptModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div id="userModal" class="modal hidden">
+  <div class="modal-body">
+    <h3 style="margin-top:0">صلاحيات المستخدم</h3>
+    <input type="hidden" id="mUserId">
+    <div class="form-group"><label>الاسم الكامل</label><input type="text" id="mUserName"></div>
+    <div class="form-group"><label>البريد الإلكتروني</label><input type="email" id="mUserEmail"></div>
+    <div class="form-group"><label>اسم المستخدم للدخول</label><input type="text" id="mUserLogin"></div>
+    <div class="form-group"><label>كلمة المرور</label><input type="text" id="mUserPass"></div>
+    <div class="form-group"><label>الدور</label><select id="mUserRole"><option>مسؤول قسم</option><option>مراقب</option><option>مدير</option></select></div>
+    <div class="form-group"><label>القسم المخصص</label><select id="mUserDept"></select></div>
+    <div class="form-group"><label>الحالة</label><select id="mUserStatus"><option>نشط</option><option>معلق</option><option>معطل</option></select></div>
+    <div style="margin:12px 0;">
+      <div class="switch-row"><span>صلاحية لوحة التحكم الرئيسية</span><input type="checkbox" id="pDash"></div>
+      <div class="switch-row"><span>صلاحية الإدخال والتعديل</span><input type="checkbox" id="pEntry" checked></div>
+      <div class="switch-row"><span>صلاحية إدارة الأقسام</span><input type="checkbox" id="pDepts"></div>
+      <div class="switch-row"><span>صلاحية إدارة المستخدمين</span><input type="checkbox" id="pUsers"></div>
+      <div class="switch-row"><span>صلاحية عرض سجل التعديلات</span><input type="checkbox" id="pAudit"></div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-primary" onclick="submitUser()">حفظ الصلاحيات</button>
+      <button class="btn btn-outline" onclick="closeModal('userModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ⚠️ ضع رابط تطبيق الويب (الذي ينتهي بـ /exec) هنا بين علامتي التنصيص:
+  const API_URL = 'https://script.google.com/macros/s/AKfycbz_OgQxY6o2UNYHKodqKOAHdJ8uGQSddZDCMRdoseZi0MVQZQeKyERtrB9TpdP7nvUp/exec';
+
+  let CREDS = { u: '', p: '' };
+  let APP = null;
+  let showHistory = false;
+  let dashFilter = 'today';
+  let chart1 = null, chart2 = null;
+
+  const setLoading = (on) => document.getElementById('loader').classList.toggle('hidden', !on);
+
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    setTimeout(() => el.classList.add('hidden'), 3000);
+  }
+
+  async function callApi(action, payload = {}) {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action, u: CREDS.u, p: CREDS.p, payload })
+    });
+    return await res.json();
+  }
+
+  async function handleLogin() {
+    const u = document.getElementById('loginUser').value.trim();
+    const p = document.getElementById('loginPass').value;
+    if (!u || !p) { document.getElementById('loginErr').textContent = 'يرجى إدخال اسم المستخدم وكلمة المرور'; return; }
+    document.getElementById('loginErr').textContent = '';
+    CREDS = { u, p };
+    setLoading(true);
+    try {
+      const res = await callApi('getAppData');
+      setLoading(false);
+      if (!res.success) {
+        document.getElementById('loginErr').textContent = res.message;
+        return;
+      }
+      APP = res;
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appScreen').classList.remove('hidden');
+      initApp();
+    } catch (e) {
+      setLoading(false);
+      document.getElementById('loginErr').textContent = 'تعذر الاتصال بالخادم، تأكد من رابط API_URL';
+    }
+  }
+
+  async function refreshData() {
+    setLoading(true);
+    try {
+      const res = await callApi('getAppData');
+      setLoading(false);
+      if (res.success) { APP = res; renderCurrentViews(); toast('تم تحديث البيانات'); }
+    } catch (e) {
+      setLoading(false);
+      toast('حدث خطأ أثناء التحديث');
+    }
+  }
+
+  function logout() {
+    CREDS = { u: '', p: '' };
+    APP = null;
+    showHistory = false;
+    document.getElementById('loginPass').value = '';
+    document.getElementById('loginErr').textContent = '';
+    document.getElementById('appScreen').classList.add('hidden');
+    document.getElementById('loginScreen').classList.remove('hidden');
+  }
+
+  function initApp() {
+    const u = APP.user;
+    document.getElementById('userBadge').textContent = u.name + ' • ' + u.department;
+    const nav = document.getElementById('bottomNav');
+    nav.innerHTML = '';
+
+    const tabs = [];
+    if (u.perms.dashboard) tabs.push({ id: 'dashboard', icon: '📊', label: 'اللوحة' });
+    tabs.push({ id: 'entry', icon: '📝', label: 'الإدخال' });
+    if (u.perms.departments) tabs.push({ id: 'depts', icon: '🏢', label: 'الأقسام' });
+    if (u.perms.users) tabs.push({ id: 'users', icon: '👥', label: 'المستخدمين' });
+    if (u.perms.audit) tabs.push({ id: 'audit', icon: '🕒', label: 'السجل' });
+
+    tabs.forEach((t, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'nav-item' + (idx === 0 ? ' active' : '');
+      btn.innerHTML = `<span class="nav-icon">${t.icon}</span><span>${t.label}</span>`;
+      btn.onclick = () => switchView(t.id, btn);
+      nav.appendChild(btn);
+    });
+
+    renderCurrentViews();
+    switchView(tabs[0].id, nav.firstChild);
+  }
+
+  function switchView(id, btn) {
+    document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+    document.getElementById('view-' + id).classList.remove('hidden');
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+  }
+
+  function renderCurrentViews() {
+    if (APP.user.perms.dashboard) renderDashboard();
+    renderEntries();
+    if (APP.user.perms.departments) renderDepts();
+    if (APP.user.perms.users) renderUsers();
+    if (APP.user.perms.audit) renderAudit();
+  }
+
+  function setDashFilter(f, btn) {
+    dashFilter = f;
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    renderDashboard();
+  }
+
+  function renderDashboard() {
+    const today = new Date(APP.today + 'T00:00:00');
+    const filtered = APP.entries.filter(e => {
+      if (dashFilter === 'all') return true;
+      const d = new Date(e['التاريخ'] + 'T00:00:00');
+      if (dashFilter === 'today') return e['التاريخ'] === APP.today;
+      if (dashFilter === '7days') return (today - d) / 86400000 <= 7 && (today - d) >= 0;
+      if (dashFilter === 'month') return e['التاريخ'].slice(0, 7) === APP.today.slice(0, 7);
+      return true;
+    });
+
+    const deptSums = {};
+    const deptTargets = {};
+    APP.departments.forEach(d => {
+      if (d['الحالة'] === 'نشط') {
+        deptSums[d['اسم القسم']] = 0;
+        deptTargets[d['اسم القسم']] = Number(d['الهدف اليومي']) || 0;
+      }
+    });
+    let grandTotal = 0;
+    filtered.forEach(e => {
+      const c = Number(e['العدد الفعلي اليومي']) || 0;
+      deptSums[e['القسم']] = (deptSums[e['القسم']] || 0) + c;
+      grandTotal += c;
+    });
+
+    const calls = deptSums['قسم حجوزات الكول سنتر'] || 0;
+    const clinics = deptSums['قسم العيادات (فعلي)'] || 0;
+    const rate = calls > 0 ? Math.round((clinics / calls) * 100) + '%' : '0%';
+
+    let kpiHtml = `
+      <div class="kpi-card"><div class="title">الإجمالي العام</div><div class="val">${grandTotal}</div><div class="sub">مجموع كافة الأقسام</div></div>
+      <div class="kpi-card"><div class="title">نسبة الحضور الفعلي</div><div class="val" style="color:var(--success)">${rate}</div><div class="sub">العيادات ÷ الكول سنتر</div></div>
+    `;
+    Object.keys(deptSums).forEach(name => {
+      const target = deptTargets[name] || 0;
+      const pct = target > 0 ? Math.min(100, Math.round((deptSums[name] / target) * 100)) : 0;
+      kpiHtml += `
+        <div class="kpi-card">
+          <div class="title">${name}</div>
+          <div class="val">${deptSums[name]}</div>
+          ${target > 0 ? `<div class="sub">الهدف: ${target} (${pct}%)</div><div class="progress-bg"><div class="progress-fill" style="width:${pct}%"></div></div>` : ''}
+        </div>
+      `;
+    });
+    document.getElementById('kpiContainer').innerHTML = kpiHtml;
+
+    const notesRows = filtered.filter(e => e['الملاحظات']).map(e => `
+      <tr><td>${e['التاريخ']}</td><td>${e['القسم']}</td><td><b>${e['العدد الفعلي اليومي']}</b></td><td>${e['اسم الموظف المسؤول'] || '-'}</td><td>${e['الملاحظات']}</td></tr>
+    `).join('');
+    document.getElementById('dashNotesBody').innerHTML = notesRows || '<tr><td colspan="5">لا توجد ملاحظات مسجلة في هذه الفترة</td></tr>';
+
+    if (chart1) chart1.destroy();
+    chart1 = new Chart(document.getElementById('deptChart'), {
+      type: 'bar',
+      data: { labels: Object.keys(deptSums), datasets: [{ label: 'الإجمالي', data: Object.values(deptSums), backgroundColor: '#3b82f6', borderRadius: 8 }] },
+      options: { plugins: { legend: { display: false } } }
+    });
+
+    const dayTotals = {};
+    filtered.forEach(e => { dayTotals[e['التاريخ']] = (dayTotals[e['التاريخ']] || 0) + (Number(e['العدد الفعلي اليومي']) || 0); });
+    const sortedDays = Object.keys(dayTotals).sort();
+    if (chart2) chart2.destroy();
+    chart2 = new Chart(document.getElementById('trendChart'), {
+      type: 'line',
+      data: { labels: sortedDays, datasets: [{ label: 'الأداء اليومي', data: sortedDays.map(d => dayTotals[d]), borderColor: '#10b981', tension: 0.35, fill: true, backgroundColor: 'rgba(16,185,129,0.1)' }] }
+    });
+  }
+
+  function toggleHistory() {
+    showHistory = !showHistory;
+    document.getElementById('toggleHistoryBtn').textContent = showHistory ? 'عرض اليوم الحالي فقط' : 'عرض الأيام السابقة';
+    document.getElementById('entryTitle').textContent = showHistory ? 'سجل الإدخالات (كل الأيام)' : 'إدخال اليوم الحالي (' + APP.today + ')';
+    renderEntries();
+  }
+
+  function renderEntries() {
+    document.getElementById('addEntryBtn').classList.toggle('hidden', !APP.user.perms.entry);
+    const list = showHistory ? APP.entries : APP.entries.filter(e => e['التاريخ'] === APP.today);
+    const html = list.map(e => {
+      const lastActor = e['بريد آخر معدل'] || e['بريد المدخل'] || '-';
+      const lastTime = e['وقت آخر تعديل'] || e['وقت الإدخال'] || '';
+      return `
+        <tr>
+          <td>${e['التاريخ']}<br><small style="color:var(--muted)">${e['اليوم']}</small></td>
+          <td><b>${e['القسم']}</b></td>
+          <td><span class="badge badge-ok" style="font-size:13px">${e['العدد الفعلي اليومي']}</span></td>
+          <td>${e['اسم الموظف المسؤول'] || '-'}</td>
+          <td>${e['الملاحظات'] || '-'}</td>
+          <td><b>${lastActor}</b><br><small style="color:var(--muted)">${lastTime}</small></td>
+          <td>${APP.user.perms.entry ? `<button class="btn btn-sm btn-outline" onclick='openEntryModal(${JSON.stringify(e)})'>تعديل</button>` : '-'}</td>
+        </tr>
+      `;
+    }).join('');
+    document.getElementById('entryTableBody').innerHTML = html || '<tr><td colspan="7">لا توجد سجلات لليوم الحالي بعد</td></tr>';
+  }
+
+  function openEntryModal(e = null) {
+    const sel = document.getElementById('mEntryDept');
+    const activeDepts = APP.departments.filter(d => d['الحالة'] === 'نشط' && (APP.user.department === 'الكل' || d['اسم القسم'] === APP.user.department));
+    sel.innerHTML = activeDepts.map(d => `<option>${d['اسم القسم']}</option>`).join('');
+    document.getElementById('mEntryId').value = e ? e['معرف السجل'] : '';
+    document.getElementById('mEntryDate').value = e ? e['التاريخ'] : APP.today;
+    if (e) sel.value = e['القسم'];
+    document.getElementById('mEntryCount').value = e ? e['العدد الفعلي اليومي'] : 0;
+    document.getElementById('mEntryEmp').value = e ? (e['اسم الموظف المسؤول'] || '') : APP.user.name;
+    document.getElementById('mEntryNotes').value = e ? (e['الملاحظات'] || '') : '';
+    document.getElementById('entryModal').classList.remove('hidden');
+  }
+
+  async function submitEntry() {
+    const payload = {
+      id: document.getElementById('mEntryId').value,
+      date: document.getElementById('mEntryDate').value,
+      department: document.getElementById('mEntryDept').value,
+      count: document.getElementById('mEntryCount').value,
+      employee: document.getElementById('mEntryEmp').value,
+      notes: document.getElementById('mEntryNotes').value
+    };
+    closeModal('entryModal');
+    setLoading(true);
+    const res = await callApi('saveEntry', payload);
+    setLoading(false);
+    toast(res.message);
+    if (res.success) refreshData();
+  }
+
+  function renderDepts() {
+    document.getElementById('deptsTableBody').innerHTML = APP.departments.map(d => `
+      <tr>
+        <td><b>${d['اسم القسم']}</b></td>
+        <td>${d['الهدف اليومي']}</td>
+        <td><span class="badge ${d['الحالة']==='نشط'?'badge-ok':'badge-off'}">${d['الحالة']}</span></td>
+        <td>${d['ملاحظات القسم'] || '-'}</td>
+        <td style="display:flex; gap:6px;">
+          <button class="btn btn-sm btn-outline" onclick='openDeptModal(${JSON.stringify(d)})'>تعديل</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteDept('${d['معرف القسم']}')">حذف</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function openDeptModal(d = null) {
+    document.getElementById('mDeptId').value = d ? d['معرف القسم'] : '';
+    document.getElementById('mDeptName').value = d ? d['اسم القسم'] : '';
+    document.getElementById('mDeptTarget').value = d ? d['الهدف اليومي'] : 0;
+    document.getElementById('mDeptStatus').value = d ? d['الحالة'] : 'نشط';
+    document.getElementById('mDeptNotes').value = d ? d['ملاحظات القسم'] : '';
+    document.getElementById('deptModal').classList.remove('hidden');
+  }
+
+  async function submitDept() {
+    const payload = {
+      id: document.getElementById('mDeptId').value,
+      name: document.getElementById('mDeptName').value,
+      target: document.getElementById('mDeptTarget').value,
+      status: document.getElementById('mDeptStatus').value,
+      notes: document.getElementById('mDeptNotes').value
+    };
+    closeModal('deptModal');
+    setLoading(true);
+    const res = await callApi('saveDepartment', payload);
+    setLoading(false);
+    toast(res.message);
+    if (res.success) refreshData();
+  }
+
+  async function deleteDept(id) {
+    if (!confirm('هل أنت متأكد من حذف هذا القسم؟')) return;
+    setLoading(true);
+    const res = await callApi('saveDepartment', { action: 'delete', id });
+    setLoading(false);
+    toast(res.message);
+    if (res.success) refreshData();
+  }
+
+  function renderUsers() {
+    document.getElementById('usersTableBody').innerHTML = APP.users.map(u => {
+      const pList = [];
+      if (u['صلاحية اللوحة الرئيسية'] === 'نعم') pList.push('اللوحة');
+      if (u['صلاحية الإدخال والتعديل'] === 'نعم') pList.push('إدخال');
+      if (u['صلاحية إدارة الأقسام'] === 'نعم') pList.push('أقسام');
+      if (u['صلاحية إدارة المستخدمين'] === 'نعم') pList.push('مستخدمين');
+      if (u['صلاحية سجل التعديلات'] === 'نعم') pList.push('السجل');
+      return `
+        <tr>
+          <td><b>${u['الاسم']}</b></td>
+          <td>${u['اسم المستخدم']}</td>
+          <td>${u['القسم المخصص']}</td>
+          <td><small>${pList.join(' • ') || 'مشاهدة'}</small></td>
+          <td><span class="badge ${u['الحالة']==='نشط'?'badge-ok':'badge-off'}">${u['الحالة']}</span></td>
+          <td style="display:flex; gap:6px;">
+            <button class="btn btn-sm btn-outline" onclick='openUserModal(${JSON.stringify(u)})'>صلاحيات</button>
+            ${u['معرف المستخدم'] !== APP.user.id ? `<button class="btn btn-sm btn-danger" onclick="deleteUser('${u['معرف المستخدم']}')">حذف</button>` : ''}
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function openUserModal(u = null) {
+    const sel = document.getElementById('mUserDept');
+    sel.innerHTML = '<option value="الكل">الكل</option>' + APP.departments.map(d => `<option>${d['اسم القسم']}</option>`).join('');
+    document.getElementById('mUserId').value = u ? u['معرف المستخدم'] : '';
+    document.getElementById('mUserName').value = u ? u['الاسم'] : '';
+    document.getElementById('mUserEmail').value = u ? u['البريد الإلكتروني'] : '';
+    document.getElementById('mUserLogin').value = u ? u['اسم المستخدم'] : '';
+    document.getElementById('mUserPass').value = u ? u['كلمة المرور'] : '123456';
+    document.getElementById('mUserRole').value = u ? u['الدور'] : 'مسؤول قسم';
+    sel.value = u ? u['القسم المخصص'] : 'الكل';
+    document.getElementById('mUserStatus').value = u ? u['الحالة'] : 'نشط';
+    document.getElementById('pDash').checked = u ? u['صلاحية اللوحة الرئيسية'] === 'نعم' : false;
+    document.getElementById('pEntry').checked = u ? u['صلاحية الإدخال والتعديل'] === 'نعم' : true;
+    document.getElementById('pDepts').checked = u ? u['صلاحية إدارة الأقسام'] === 'نعم' : false;
+    document.getElementById('pUsers').checked = u ? u['صلاحية إدارة المستخدمين'] === 'نعم' : false;
+    document.getElementById('pAudit').checked = u ? u['صلاحية سجل التعديلات'] === 'نعم' : false;
+    document.getElementById('userModal').classList.remove('hidden');
+  }
+
+  async function submitUser() {
+    const payload = {
+      id: document.getElementById('mUserId').value,
+      name: document.getElementById('mUserName').value,
+      email: document.getElementById('mUserEmail').value,
+      loginUser: document.getElementById('mUserLogin').value,
+      loginPass: document.getElementById('mUserPass').value,
+      role: document.getElementById('mUserRole').value,
+      department: document.getElementById('mUserDept').value,
+      status: document.getElementById('mUserStatus').value,
+      permDashboard: document.getElementById('pDash').checked,
+      permEntry: document.getElementById('pEntry').checked,
+      permDepts: document.getElementById('pDepts').checked,
+      permUsers: document.getElementById('pUsers').checked,
+      permAudit: document.getElementById('pAudit').checked
+    };
+    closeModal('userModal');
+    setLoading(true);
+    const res = await callApi('saveUser', payload);
+    setLoading(false);
+    toast(res.message);
+    if (res.success) refreshData();
+  }
+
+  async function deleteUser(id) {
+    if (!confirm('هل أنت متأكد من حذف هذا المستخدم نهائياً؟')) return;
+    setLoading(true);
+    const res = await callApi('saveUser', { action: 'delete', id });
+    setLoading(false);
+    toast(res.message);
+    if (res.success) refreshData();
+  }
+
+  function renderAudit() {
+    document.getElementById('auditTableBody').innerHTML = APP.audit.map(a => `
+      <tr>
+        <td>${a['التاريخ']}</td>
+        <td>${a['القسم']}</td>
+        <td>${a['العدد السابق']}</td>
+        <td><b>${a['العدد الجديد']}</b></td>
+        <td>${a['بريد المعدل']}</td>
+        <td><small>${a['وقت التعديل']}</small></td>
+      </tr>
+    `).join('') || '<tr><td colspan="6">لا توجد تعديلات مسجلة بعد</td></tr>';
+  }
+
+  function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+</script>
+</body>
+</html>

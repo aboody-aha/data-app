@@ -544,6 +544,7 @@
   function renderEntries() {
     document.getElementById('addEntryBtn').classList.toggle('hidden', !APP.user.perms.entry);
     const list = showHistory ? APP.entries : APP.entries.filter(e => e['التاريخ'] === APP.today);
+    const canDelete = APP.user.role === 'مدير' || APP.user.perms.users;
     const html = list.map(e => {
       const lastActor = e['بريد آخر معدل'] || e['بريد المدخل'] || '-';
       const lastTime = e['وقت آخر تعديل'] || e['وقت الإدخال'] || '';
@@ -555,7 +556,10 @@
           <td>${e['اسم الموظف المسؤول'] || '-'}</td>
           <td>${e['الملاحظات'] || '-'}</td>
           <td><b>${lastActor}</b><br><small style="color:var(--muted)">${lastTime}</small></td>
-          <td>${APP.user.perms.entry ? `<button class="btn btn-sm btn-outline" onclick='openEntryModal(${JSON.stringify(e)})'>تعديل</button>` : '-'}</td>
+          <td style="display:flex; gap:6px;">
+            ${APP.user.perms.entry ? `<button class="btn btn-sm btn-outline" onclick='openEntryModal(${JSON.stringify(e)})'>تعديل</button>` : ''}
+            ${canDelete ? `<button class="btn btn-sm btn-danger" onclick="deleteEntry('${e['معرف السجل']}')">حذف</button>` : ''}
+          </td>
         </tr>
       `;
     }).join('');
@@ -587,6 +591,15 @@
     closeModal('entryModal');
     setLoading(true);
     const res = await callApi('saveEntry', payload);
+    setLoading(false);
+    toast(res.message);
+    if (res.success) refreshData();
+  }
+
+  async function deleteEntry(id) {
+    if (!confirm('هل أنت متأكد من حذف هذا السجل نهائياً؟')) return;
+    setLoading(true);
+    const res = await callApi('saveEntry', { action: 'delete', id });
     setLoading(false);
     toast(res.message);
     if (res.success) refreshData();
